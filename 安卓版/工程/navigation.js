@@ -1,0 +1,206 @@
+function neighbors(p){
+ const ids=[]
+ for(const route of L[p.l-1].routes){
+  const i=route.indexOf(sel),last=route.length-1
+  if(i<0)continue
+  if(i>0||p.l===4)ids.push(route[i===0?last:i-1])
+  if(i<last||p.l===4)ids.push(route[i===last?0:i+1])
+ }
+ return unique(ids)
+}
+function stationLines(s){
+ const badges=nums(s.pos.map(p=>p.l))
+ if(wide()||level===2)return badges
+ const cross=new Map()
+ for(const p of s.pos)for(const j of neighbors(p)){
+  const d=pos(j,p.l).d
+  if(d!==p.d)cross.set(j,d)
+ }
+ if(!cross.size)return badges
+ const [j,d]=cross.entries().next().value
+ const districts=unique([...cross.values()])
+ const text=cross.size===1?'邻站 '+stopName(j)+' 在'+area(d):
+  districts.length===1?cross.size+' 个邻站在'+area(d):cross.size+' 个跨区邻站'
+ return '<div class="line-hint">'+badges+'<small>'+text+'</small></div>'
+}
+function adjacentStops(ids,p){
+ const buttons=ids.map(j=>{
+  const d=pos(j,p.l).d
+  const next=d===p.d?'':`<small class="across" style="background:${mix(paint[d],.57)}">进入${area(d)}</small>`
+  return `<button ${act('s',j)}><span>${stopName(j)}</span>${next}</button>`
+ })
+ return '<div class="muted">相邻车站</div><div class="chips neighbors">'+buttons.join('')+'</div>'
+}
+
+function runHeading(d,count){
+ const title=band(d,count+' 站')
+ if(d!==slice)return title
+ return `<div class="run-head">${title}<button class="whole" data-slice="-1">全线</button></div>`
+}
+function focusRun(head){
+ body.scrollTop+=head.getBoundingClientRect().top-body.getBoundingClientRect().top
+}
+function alignRuns(){
+ const heads=body.querySelectorAll('.run-head')
+ if(!heads.length)return
+ const last=heads[heads.length-1]
+ const tail=document.createElement('div')
+ tail.className='run-tail'
+ last.before(tail)
+ while(tail.nextSibling)tail.append(tail.nextSibling)
+ if(heads.length>1)heads.forEach((h,i)=>{
+  const next=document.createElement('button')
+  next.className='jump'
+  next.textContent='另一段'
+  next.onclick=()=>focusRun(heads[(i+1)%heads.length])
+  h.lastElementChild.before(next)
+ })
+ focusRun(heads[0])
+}
+function chooseSlice(d){
+ slice=d
+ level=1
+ render();heightSet(heightAt(level));fitCurrent()
+}
+
+const lineNames=L.map((l,i)=>{
+ const names=[l.n,...(aliases[l.n]||[])]
+ if(i<18)names.push((i+1)+'线')
+ if(i===20)names.push('机场线')
+ return names
+})
+const districtWords=d=>d===16?['昆山','昆山市','江苏昆山']:d===10?['浦东新区','浦东','浦东区']:[area(d),area(d).slice(0,-1)]
+function normalizeQuery(text){
+ return text.normalize('NFKC').replace(/\s+/g,'').replace(/上海地铁|地铁/g,'')
+  .replace(/(十[一二三四五六七八九]?|[一二两三四五六七八九])号?线/g,(_,v)=>{
+   const digit=c=>c==='两'?2:'零一二三四五六七八九'.indexOf(c)
+   return (v[0]==='十'?10+(v.length>1?digit(v[1]):0):digit(v))+'号线'
+  })
+}
+function splitLine(s){
+ const match=s.match(/^(\d+)号?线|([0-9]+)号?线$/)
+ if(match){
+  const i=Number(match[1]||match[2])
+  if(i>0&&i<=18)return [i,s.replace(match[0],'')]
+  return [0,s]
+ }
+ for(let i=18;i<L.length;i++)for(const name of lineNames[i]){
+  if(s.startsWith(name)||s.endsWith(name))return [i+1,s.replace(name,'')]
+ }
+ return [0,s]
+}
+function searchList(){
+ const s=normalizeQuery(q.value)
+ if(!s){
+  results.innerHTML=(saved.length?'<h3>常用站</h3>'+links(saved.map(whichStation).filter(i=>i>=0)):'')+(recent.some(n=>!saved.includes(n))?'<h3>最近看过</h3>'+savedRows(recent.filter(n=>!saved.includes(n)).slice(0,3)):'')+'<h3>常查车站</h3>'+savedRows(['人民广场','徐家汇','虹桥火车站','上海火车站','陆家嘴','浦东1号2号航站楼'])
+  return
+ }
+ const [line,word]=splitLine(s)
+ let matches=[],prefix=''
+ if(line){
+  const l=L[line-1]
+  if(!word)prefix=row('l',line)
+  else{
+   const d=l.ds.find(d=>districtWords(d).includes(word))
+   if(d!=null){
+    const count=l.ids.filter(j=>pos(j,line).d===d).length
+    prefix=`<button class="row" ${act('l',line)} data-section="${d}">${badge(line)}<span class="grow">${l.n} · ${area(d)}<small>${count} 站 · 查看这段线路</small></span>${icon('right')}</button>`
+   }else{
+    const pass=l.passby.find(p=>districtWords(p.d).includes(word))
+    if(pass)prefix=row('l',line,'途经'+area(pass.d)+'，未设站')
+   }
+  }
+ }
+ if(word)for(const [k,arr] of [['s',S],['l',L],['d',A],['t',T]]){
+  if(line&&k!=='s')continue
+  arr.forEach((v,j)=>{
+   if(line&&!pos(j,line))return
+   const i=k==='l'?j+1:j,n=v.n
+   let names=[n,...(aliases[n]||[])]
+   if(k==='s')names.push(stopName(i),stopName(i)+'站',short(n))
+   if(k==='l')names=i<=18?[...lineNames[j],String(i)]:lineNames[j]
+   if(k==='d')names=districtWords(i)
+   if(names.some(x=>x.includes(word)))matches.push([k,i,names.includes(word)?0:names.some(x=>x.startsWith(word))?1:2])
+  })
+ }
+ matches.sort((a,b)=>a[2]-b[2])
+ const ambiguous=!prefix&&matches.length>1&&matches[0][2]===matches[1][2]&&matches[0][0]===matches[1][0]
+ results.innerHTML=(ambiguous?'<h3 class="choose-result">请选择要查看的结果</h3>':'')+prefix+matches.map(([k,i])=>row(k,i)).join('')||'<p class="note">没找到，试试站名里的两个字，或输入“三号线虹口”。</p>'
+ results.scrollTop=0
+}
+q.oninput=searchList
+$('#form').onsubmit=e=>{
+ e.preventDefault()
+ if(!normalizeQuery(q.value))return
+ const first=results.querySelector('button')
+ if(results.querySelector('.choose-result')||!first){q.blur();return}
+ first.click()
+}
+
+function trackDistance(paths,x,y,limit){
+ let best=limit*limit
+ for(const pts of paths){
+  for(let k=1;k<pts.length;k++){
+   const a=pts[k-1],b=pts[k]
+   if(x<Math.min(a[0],b[0])-limit||x>Math.max(a[0],b[0])+limit||
+      y<Math.min(a[1],b[1])-limit||y>Math.max(a[1],b[1])+limit)continue
+   const dx=b[0]-a[0],dy=b[1]-a[1],u=x-a[0],v=y-a[1]
+   const t=Math.min(1,Math.max(0,(u*dx+v*dy)/(dx*dx+dy*dy||1)))
+   best=Math.min(best,(u-dx*t)**2+(v-dy*t)**2)
+  }
+ }
+ return Math.sqrt(best)
+}
+function hit(px,py,touch=false){
+ const [u,v]=geo(px,py)
+ const [dx,dy,k]=picture?offsets():[0,0,1]
+ const x=(px-dx)/k,y=(py-dy)/k
+ const label=labels.find(o=>hitbox(x,y,o.box))
+ if(label&&label.k==='s')return label
+ let station=null,radius=touch?(Z>22?19:14):7
+ if(layers.rail)for(const m of markers){
+  const distance=Math.hypot(x-m.x,y-m.y)*k
+  if(distance<radius){radius=distance;station=m}
+ }
+ if(station&&radius<=station.r*k+2)return station
+ if(label)return label
+ if(station&&S[station.i].n.includes('(')){
+  const other=markers.find(m=>m.i!==station.i&&stopName(m.i)===stopName(station.i)&&Math.hypot(x-m.x,y-m.y)*k<=radius+1.5)
+  if(other)return {stations:[station.i,other.i]}
+ }
+ if(station&&radius<=Math.max(8,station.r*k+4))return station
+ if(layers.rail){
+  const limit=touch?8:4
+  const tracks=[]
+  for(let i=0;i<L.length;i++){
+   const l=L[i]
+   if(!visible(l.box))continue
+   const distance=trackDistance(l.geom,u,v,(limit+1)/Z)*Z
+   if(distance<=limit)tracks.push({k:'l',i:i+1,distance})
+  }
+  tracks.sort((a,b)=>a.distance-b.distance)
+  if(tracks.length){
+   const best=tracks[0]
+   if(station&&best.distance>3)return station
+   const near=tracks.filter(a=>a.distance<=best.distance+1)
+   const active=mode==='l'&&near.find(a=>a.i===sel)
+   if(active)return active
+   if(near.length>1&&touch)return {lines:near.map(a=>a.i)}
+   return best
+  }
+ }
+ if(station)return station
+ if(layers.district){
+  const d=A.findIndex(a=>hitbox(u,v,a.box)&&boundaryTest.isPointInPath(a.path,u,v,'evenodd'))
+  if(d>=0)return {k:'d',i:d}
+ }
+ return null
+}
+function openHit(item){
+ if(!item)return
+ if(item.k){select(item.k,item.i);return}
+ const title=item.lines?'请选择线路':'请选择车站'
+ probe.innerHTML='<div class="probeHead"><h2>'+title+'</h2><button id="closeProbe">关闭</button></div>'+
+  (item.lines||item.stations).map(i=>row(item.lines?'l':'s',i)).join('')
+ openProbe()
+}

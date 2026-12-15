@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="cn.shmetro.familymap">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>
+    <application android:allowBackup="false" android:usesCleartextTraffic="false"
+        android:hardwareAccelerated="true" android:enableOnBackInvokedCallback="true"
+        android:label="上海轨交地图" android:theme="@style/MapTheme"
+        android:icon="@mipmap/metro" android:roundIcon="@mipmap/metro">
+        <activity android:name=".MapActivity" android:exported="true"
+            android:launchMode="singleTop" android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|screenLayout|uiMode|fontScale|density">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

@@ -1,0 +1,12 @@
+<resources>
+    <color name="blue">#1159AD</color>
+    <style name="MapTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#ECF3F6</item>
+        <item name="android:statusBarColor">#ECF3F6</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:colorAccent">@color/blue</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>
