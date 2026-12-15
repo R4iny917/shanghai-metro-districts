@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 src = Path('../../../安卓版/工程').resolve()
 sys.path.insert(0,str(src))
 from build import offline
-version='1.5'
+version='1.6'
 apk=src.parent/f'上海轨交地图-{version}.apk'
 with zipfile.ZipFile(apk) as archive:
     data=archive.read('assets/index.html')

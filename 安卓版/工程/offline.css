@@ -43,16 +43,19 @@
 #body{overflow-anchor:none}
 .run-tail{min-height:100%}
 .run-head{display:flex;gap:7px;align-items:stretch;padding:3px 0}
-.run-head .band{flex:1;min-width:0;margin:0;gap:5px;padding:7px 9px}
-.run-head .band svg{flex:none;width:17px}
+.run-head .band{flex:1;min-width:0;margin:0;gap:0 5px;padding:7px 9px;flex-wrap:wrap}
+.run-head .band svg{display:none}
 .run-head .band small{white-space:nowrap}
-.run-head .whole,.run-head .jump{padding:0 11px;background:var(--pale);color:var(--blue);border-radius:10px;font-size:.9rem}
+.run-head .whole,.run-head .jump{padding:0 11px;background:var(--pale);color:var(--blue);border-radius:10px;font-size:.9rem;white-space:nowrap;flex:none}
 .neighbors button{flex-wrap:wrap;padding:8px 11px;max-width:100%;gap:6px}
 .neighbors .across{border-radius:7px;font-size:.84rem;color:var(--ink);font-weight:600;padding:3px 7px}
 .line-hint{display:flex;align-items:center;gap:5px 9px;margin-top:9px;flex-wrap:wrap}
 .line-hint .nums{margin:0}
 .line-hint small{color:#264c6b;font-weight:550}
 .choose-result{color:var(--sub);font-size:.92rem;margin:5px 0 8px}
+.named-line{height:27px;padding:0 7px;border-radius:7px;font-size:.82rem;letter-spacing:0}
+.neighbors .named-line,.station .named-line{margin-left:6px}
+.chips button{flex-wrap:wrap;max-width:100%;padding-block:6px}
 @media(max-width:360px),(max-height:550px){
  .run-head{gap:5px}
  .run-head .band{padding:6px;gap:4px;font-size:.93rem}

@@ -27,42 +27,80 @@ function adjacentStops(ids,p){
  const buttons=ids.map(j=>{
   const d=pos(j,p.l).d
   const next=d===p.d?'':`<small class="across" style="background:${mix(paint[d],.57)}">进入${area(d)}</small>`
-  return `<button ${act('s',j)}><span>${stopName(j)}</span>${next}</button>`
+  return `<button ${act('s',j)}><span>${stationLabel(j)}</span>${next}</button>`
  })
  return '<div class="muted">相邻车站</div><div class="chips neighbors">'+buttons.join('')+'</div>'
 }
 
-function runHeading(d,count){
- const title=band(d,count+' 站')
- if(d!==slice)return title
- return `<div class="run-head">${title}<button class="whole" data-slice="-1">全线</button></div>`
+function lineTag(j){
+ const line=S[j].pos[0].l
+ return '<b class="num named-line" style="background:'+L[line-1].color+';color:'+ink(line)+'">'+L[line-1].n+'</b>'
 }
-function focusRun(head){
- body.scrollTop+=head.getBoundingClientRect().top-body.getBoundingClientRect().top
+function stationLabel(j){
+ const name=stopName(j)
+ if(name===S[j].n)return name
+ return name+lineTag(j)
+}
+
+let activeRun=null
+function runHeading(d,ss){
+ const title=band(d,ss.length+' 站')
+ if(d!==slice)return title
+ return `<div class="run-head" data-stops="${ss.join(',')}">${title}<button class="whole" data-slice="-1">全线</button></div>`
+}
+function runParts(ids,other){
+ const tracks=L[sel-1].pt[slice]||[]
+ const shared=ids.filter(j=>other.includes(j))
+ const mine=ids.filter(j=>!shared.includes(j))
+ const theirs=other.filter(j=>!shared.includes(j))
+ const parts=[]
+ tracks.forEach((pts,index)=>{
+  const distance=stops=>Math.min(...stops.map(j=>trackDistance([pts],...pos(j,sel).p,Infinity)))
+  const a=distance(mine),b=distance(theirs)
+  if(a<=b||Math.min(a,b)>.1&&distance(shared)<Math.min(.32,b))parts.push(index)
+ })
+ return {ids,parts}
 }
 function alignRuns(){
- const heads=body.querySelectorAll('.run-head')
+ const heads=[...body.querySelectorAll('.run-head')]
  if(!heads.length)return
  const last=heads[heads.length-1]
  const tail=document.createElement('div')
  tail.className='run-tail'
  last.before(tail)
  while(tail.nextSibling)tail.append(tail.nextSibling)
+ const stops=heads.map(h=>h.dataset.stops.split(',').map(Number))
  if(heads.length>1)heads.forEach((h,i)=>{
+  const j=(i+1)%heads.length
+  const branch=stops[i].some(k=>stops[j].includes(k))
+  h.querySelector('small').textContent='本段'+stops[i].length+'站'
   const next=document.createElement('button')
   next.className='jump'
-  next.textContent='另一段'
-  next.onclick=()=>focusRun(heads[(i+1)%heads.length])
+  next.textContent=branch?(j?'看支线':'看主线'):'另一段'
+  next.onclick=()=>chooseSlice(slice,runParts(stops[j],stops[i]))
   h.lastElementChild.before(next)
  })
- focusRun(heads[0])
+ const current=activeRun&&heads.find(h=>h.dataset.stops===activeRun.ids.join(','))
+ const head=current||heads[0]
+ body.scrollTop+=head.getBoundingClientRect().top-body.getBoundingClientRect().top
 }
-function chooseSlice(d){
+function chooseSlice(d,run=null){
  slice=d
+ activeRun=run
  level=1
  render();heightSet(heightAt(level));fitCurrent()
 }
 
+const extraNames={
+ '上海火车站':['上海站'],
+ '虹桥火车站':['虹桥高铁站','上海虹桥站','上海虹桥火车站'],
+ '虹桥1号航站楼':['虹桥T1','虹桥机场T1'],
+ '虹桥2号航站楼':['虹桥机场T2']
+}
+const stationWords=S.map(({n},i)=>{
+ const names=unique([n,stopName(i),short(n),...(aliases[n]||[]),...(extraNames[n]||[])])
+ return names.concat(names.filter(name=>!name.endsWith('站')).map(name=>name+'站'))
+})
 const lineNames=L.map((l,i)=>{
  const names=[l.n,...(aliases[l.n]||[])]
  if(i<18)names.push((i+1)+'线')
@@ -71,7 +109,7 @@ const lineNames=L.map((l,i)=>{
 })
 const districtWords=d=>d===16?['昆山','昆山市','江苏昆山']:d===10?['浦东新区','浦东','浦东区']:[area(d),area(d).slice(0,-1)]
 function normalizeQuery(text){
- return text.normalize('NFKC').replace(/\s+/g,'').replace(/上海地铁|地铁/g,'')
+ return text.normalize('NFKC').toUpperCase().replace(/\s+/g,'').replace(/上海地铁|地铁/g,'')
   .replace(/(十[一二三四五六七八九]?|[一二两三四五六七八九])号?线/g,(_,v)=>{
    const digit=c=>c==='两'?2:'零一二三四五六七八九'.indexOf(c)
    return (v[0]==='十'?10+(v.length>1?digit(v[1]):0):digit(v))+'号线'
@@ -116,11 +154,11 @@ function searchList(){
   arr.forEach((v,j)=>{
    if(line&&!pos(j,line))return
    const i=k==='l'?j+1:j,n=v.n
-   let names=[n,...(aliases[n]||[])]
-   if(k==='s')names.push(stopName(i),stopName(i)+'站',short(n))
+   let names=[n]
+   if(k==='s')names=stationWords[i]
    if(k==='l')names=i<=18?[...lineNames[j],String(i)]:lineNames[j]
    if(k==='d')names=districtWords(i)
-   if(names.some(x=>x.includes(word)))matches.push([k,i,names.includes(word)?0:names.some(x=>x.startsWith(word))?1:2])
+   if(names.some(x=>x.includes(word)))matches.push([k,i,n===word?0:names.includes(word)?1:names.some(x=>x.startsWith(word))?2:3])
   })
  }
  matches.sort((a,b)=>a[2]-b[2])

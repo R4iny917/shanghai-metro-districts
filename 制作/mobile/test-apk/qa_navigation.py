@@ -13,7 +13,7 @@ def query(text):
  p.wait_for_timeout(120)
  ready(p)
 def snap(n):
- p.screenshot(path=n+'15.png',scale='css')
+ p.screenshot(path=n+version.replace('.','')+'.png',scale='css')
 def check_top(d):
  delta=p.evaluate("""d=>{
   const h=Array.from(body.querySelectorAll('.run-head'))
@@ -31,6 +31,11 @@ print('search + station coverage',p.evaluate("""()=>{
  for(const [key,name] of [['人广','人民广场'],['上海地铁静安寺站','静安寺'],['徐泾东','国家会展中心(2号线)'],['东昌路','浦东南路(2号线)'],['十四号线浦东南路','浦东南路(14号线)']])check(key,'s:'+whichStation(name))
  for(const word of ['三号线虹口','上海地铁３号线 虹口区','虹口区三号线','虹口3线']){
   if(result(word).dataset.section!=='5')throw Error(word)
+ }
+ for(const [t,n]of [['上海站','上海火车站'],['虹桥高铁站','虹桥火车站'],['虹桥 T１','虹桥1号航站楼'],['虹桥ｔ２','虹桥2号航站楼'],['浦东机场站','浦东1号2号航站楼'],['人广站','人民广场'],['东昌路站','浦东南路(2号线)'],['徐泾东站','国家会展中心(2号线)']])check(t,'s:'+whichStation(n))
+ for(const t of ['虹桥机场','浦东南路站','国家会展中心']){
+  result(t)
+  if(!results.querySelector('.choose-result')||results.querySelectorAll('.row').length!==2)throw Error(t)
  }
  let count=0,pass=0
  L.forEach((l,i)=>{
@@ -77,6 +82,53 @@ print('adjacent stops',p.evaluate("""()=>{
  if(total!==1024||cross!==146)throw Error('neighbors')
  return [total,cross]
 }"""),flush=True)
+print('district links',p.evaluate("""()=>{
+ let count=0,pass=0
+ for(const [d,a]of A.entries()){
+  select('d',d)
+  for(const i of a.ls){
+   const button=body.querySelector('[data-go="l:'+i+'"]')
+   if(!button||+button.dataset.section!==d)throw Error(area(d)+' '+i)
+   button.click()
+   if(sel!==i||mode!=='l'||slice!==d||activeRun||!body.querySelector('.run-head'))throw Error('section')
+   const [x0,y0,x1,y1]=target()
+   for(const j of L[i-1].ids){
+    const p=pos(j,i)
+    if(p.d===d&&!hitbox(...p.p,[x0,y0,x1,y1]))throw Error(S[j].n)
+   }
+   appBack()
+   if(mode!=='d'||sel!==d||slice!==-1)throw Error('return')
+   count++
+  }
+  L.forEach((l,j)=>{
+   if(!l.passby.some(p=>p.d===d))return
+   if(body.querySelector('[data-go="l:'+(j+1)+'"]').hasAttribute('data-section'))throw Error('pass')
+   pass++
+  })
+  home()
+ }
+ if(count!==88||pass!==5)throw Error('district totals '+count+' '+pass)
+ return [count,pass]
+}"""),flush=True)
+ready(p)
+print('duplicate names',p.evaluate("""()=>{
+ const pairs=S.filter(s=>s.n.includes('(')).map(s=>s.n)
+ const check=(root)=>{
+  const labels=[...root.querySelectorAll('.named-line')]
+  if(labels.length!==4)throw Error(root.id)
+  labels.forEach(tag=>{
+   const id=Number(tag.closest('button').dataset.go.split(':')[1])
+   const line=L[S[id].pos[0].l-1]
+   if(tag.textContent!==line.n||!tag.style.background)throw Error(S[id].n)
+  })
+ }
+ saved=pairs.slice();find();check(results);appBack()
+ panel('stars');check(body);appBack()
+ recent=saved;saved=[];panel('stars');check(body);appBack()
+ recent=[]
+ return pairs.length
+}"""),flush=True)
+ready(p)
 query('浦东南路')
 assert p.evaluate("searching&&results.querySelectorAll('.row').length===2")
 snap('samenames')
@@ -115,7 +167,7 @@ for w,h in [(320,568),(752,336),(393,850)]:
   for(const [i,l]of L.entries()){
    sel=i+1
    for(const d of l.ds){
-    slice=d;render()
+    slice=d;activeRun=null;render()
     const check=el=>{
      if(Math.abs(el.getBoundingClientRect().top-body.getBoundingClientRect().top)>2)throw Error(l.n+' '+area(d)+' not aligned '+body.scrollTop)
      const first=el.nextElementSibling
@@ -123,11 +175,28 @@ for w,h in [(320,568),(752,336),(393,850)]:
     }
     const heads=body.querySelectorAll('.run-head')
     check(heads[0])
-    if(heads.length>1){heads[0].querySelector('.jump').click();check(heads[1]);repeated++}
+    if(i===3&&d===1&&heads.length!==1)throw Error('split loop')
+    if(heads.length>1){
+     const spans=[]
+     for(const n of [1,0]){
+      body.querySelectorAll('.jump')[1-n].click()
+      const h=body.querySelectorAll('.run-head')[n]
+      check(h)
+      if(h.dataset.stops!==activeRun.ids.join(',')||!activeRun.parts.length)throw Error('wrong run')
+      const box=target()
+      if(activeRun.ids.some(j=>!hitbox(...pos(j,sel).p,box)))throw Error('run bounds')
+      const track=activeRun.parts.map(k=>l.pt[d][k])
+      if(activeRun.ids.some(j=>trackDistance(track,...pos(j,sel).p,1)>.05))throw Error('highlight misses a platform')
+      spans.push([X,Y,Z].join())
+     }
+     if(spans[0]===spans[1])throw Error('camera did not move')
+     repeated++
+    }
     if(body.scrollWidth>body.clientWidth+2)throw Error('overflow '+l.n+area(d))
     count++
    }
   }
+  if(count!==89||repeated!==7)throw Error('run totals')
   home()
   return [count,repeated]
  }"""),flush=True)
@@ -135,6 +204,15 @@ for w,h in [(320,568),(752,336),(393,850)]:
  query('十五号线闵行')
  check_top(7)
  snap('double'+str(w))
+ tap('.run-head .jump')
+ assert p.evaluate("stopName(activeRun.ids[0])==='虹梅南路'&&picture.state[3].run.ids.length===7")
+ tap('.run-tail .station')
+ p.evaluate('appBack()');ready(p)
+ assert p.evaluate("stopName(activeRun.ids[0])==='虹梅南路'")
+ tap('.run-tail .jump')
+ assert p.evaluate("activeRun.ids.length===1&&stopName(activeRun.ids[0])==='吴中路'")
+ tap('.run-head .whole')
+ assert p.evaluate("activeRun===null&&slice===-1&&body.scrollTop===0")
  p.evaluate("()=>home()");ready(p)
 p.evaluate("()=>{big=false;home();autoView=false;X=-3.2;Y=-1;Z=42;draw()}")
 p.wait_for_timeout(280);ready(p)
@@ -203,6 +281,17 @@ for worker in (True,False):
  p.evaluate("()=>home()");ready(p)
  query('江湾镇')
  assert p.evaluate("body.querySelector('.line-hint small').getBoundingClientRect().bottom<innerHeight")
+ p.evaluate("()=>{home();select('l',15,7)}")
+ ready(p)
+ assert p.evaluate("()=>{body.querySelector('.jump').click();return !!flight}")
+ ready(p)
+ assert p.evaluate("clean()&&activeRun.ids.length===7&&picture.state[3].run.ids.length===7")
+ p.set_viewport_size(dict(width=752,height=336))
+ p.wait_for_timeout(350);ready(p)
+ check_top(7)
+ assert p.evaluate("clean()&&stopName(activeRun.ids[0])==='虹梅南路'&&Math.abs(body.querySelector('.run-tail .run-head').getBoundingClientRect().top-body.getBoundingClientRect().top)<2")
+ tap('.run-tail .jump')
+ assert p.evaluate("clean()&&activeRun.ids.length===1")
  p.close()
 b.close();pw.stop()
 assert not errors,errors

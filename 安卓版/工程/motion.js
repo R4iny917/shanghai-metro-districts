@@ -236,7 +236,7 @@ function back(){
  if(searching)hideFind()
  const prev=stack.pop()
  if(!prev){home();return}
- ;({mode,sel,view,page,level,slice,autoView}=prev)
+ ;({mode,sel,view,page,level,slice,activeRun,autoView}=prev)
  resize(true,prev);render();body.scrollTop=prev.scroll
  views(autoView&&!mode?view:'')
 }
