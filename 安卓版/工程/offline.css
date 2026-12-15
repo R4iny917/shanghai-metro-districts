@@ -42,6 +42,16 @@
 .nearby svg{width:18px;color:var(--blue)}
 #body{overflow-anchor:none}
 .run-tail{min-height:100%}
+.local-head,.local-stop{display:flex;align-items:center;gap:8px}
+.local-head h2{display:flex;align-items:center;gap:8px;flex:1;font-size:1.08rem}
+.local-head~.station:before{display:none}
+.local-head~.station{padding-left:4px;border-bottom:1px solid #e4ebf0}
+.local-head+.muted{margin:2px 0 6px}
+.local-stop .station{flex:1;min-width:0}
+.current-stop{background:var(--pale);color:#083f86;font-weight:700;border-radius:12px}
+.current-stop i{box-shadow:0 0 0 4px #0c54932e}
+.current-stop .nums{max-width:90px;justify-content:flex-end}
+.local-stop .whole,.local-head .whole{flex:none;padding:0 11px;background:var(--blue);color:white;font-size:.91rem;border-radius:11px}
 .run-head{display:flex;gap:7px;align-items:stretch;padding:3px 0}
 .run-head .band{flex:1;min-width:0;margin:0;gap:0 5px;padding:7px 9px;flex-wrap:wrap}
 .run-head .band svg{display:none}

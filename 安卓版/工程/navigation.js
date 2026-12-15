@@ -1,3 +1,40 @@
+const defaultLayers={district:true,rail:true,town:true,names:true,ring:false}
+const preferred={...defaultLayers}
+const stored=read('layers',null)
+if(stored){
+ for(const key of Object.keys(defaultLayers))if(typeof stored[key]==='boolean')preferred[key]=stored[key]
+ if(!preferred.district&&!preferred.rail)preferred.rail=true
+}
+let revealed={}
+function applyLayers(){
+ Object.assign(layers,preferred,revealed)
+}
+function revealFor(k){
+ revealed=k?{district:true,rail:true}:{}
+ if(k==='t'||lineFocus&&lineFocus.town>=0)revealed.town=true
+ if(k==='s'||lineFocus)revealed.names=true
+ applyLayers()
+}
+function saveLayers(changes){
+ Object.assign(preferred,changes)
+ for(const k of Object.keys(changes)){
+  delete revealed[k]
+  for(const state of stack)delete state.revealed[k]
+ }
+ applyLayers()
+ if(!put('layers',preferred))note('无法保存图层设置，关闭后会恢复')
+}
+function setLayer(k,on){
+ const changes={[k]:on}
+ if(!on&&k==='district'&&!preferred.rail)changes.rail=true
+ if(!on&&k==='rail'&&!preferred.district)changes.district=true
+ if(on&&k==='names')changes.rail=true
+ if(on&&k==='town')changes.district=true
+ saveLayers(changes)
+ refreshPanel();draw()
+}
+applyLayers()
+
 function neighbors(p){
  const ids=[]
  for(const route of L[p.l-1].routes){
@@ -42,7 +79,60 @@ function stationLabel(j){
  return name+lineTag(j)
 }
 
-let activeRun=null
+let activeRun=null,lineFocus=null
+function localLine(line){
+ if(mode==='s')return {station:sel,town:-1,ids:[sel]}
+ const t=T[sel]
+ const ids=L[line-1].ids.filter(j=>{
+  const p=pos(j,line)
+  return p.d===t.d&&p.t===t.n
+ })
+ return {station:-1,town:sel,ids}
+}
+function localBounds(){
+ const {station,ids}=lineFocus
+ const at=j=>pos(j,sel).p
+ if(station<0){
+  const [x,y,u,v]=bounds(ids.map(at))
+  const dx=Math.max(.65,1.35-(u-x)/2),dy=Math.max(.65,1.35-(v-y)/2)
+  return [x-dx,y-dy,u+dx,v+dy]
+ }
+ const [x,y]=at(station)
+ let dx=1.4,dy=1.4
+ for(const r of L[sel-1].routes){
+  const i=r.indexOf(station)
+  if(i<0)continue
+  for(const step of [-2,-1,1,2]){
+   const j=r[sel===4?(i+step+r.length)%r.length:i+step]
+   if(j==null)continue
+   const [u,v]=at(j)
+   dx=Math.max(dx,Math.abs(u-x)+.55)
+   dy=Math.max(dy,Math.abs(v-y)+.55)
+  }
+ }
+ return [x-dx,y-dy,x+dx,y+dy]
+}
+function townLine(){
+ const {town,ids}=lineFocus,t=T[town]
+ const name=swatch(t.d)+t.n
+ return '<div class="local-head"><h2>'+name+'</h2><button class="whole" data-slice="-1">全线</button></div>'+
+  '<div class="muted">'+area(t.d)+' · 本街镇 '+ids.length+' 站</div>'+ids.map(lineStop).join('')
+}
+function alignStation(){
+ const j=lineFocus.station
+ const rows=[...body.querySelectorAll('[data-go="s:'+j+'"]')]
+ for(const row of rows)row.classList.add('current-stop')
+ const row=rows[0],prev=row.previousElementSibling
+ const tail=document.createElement('div'),group=document.createElement('div')
+ tail.className='run-tail';group.className='local-stop'
+ row.before(tail)
+ while(tail.nextSibling)tail.append(tail.nextSibling)
+ tail.prepend(group)
+ group.append(row)
+ group.insertAdjacentHTML('beforeend','<button class="whole" data-slice="-1">全线</button>')
+ const above=prev&&prev.classList.contains('station')?prev.offsetHeight:0
+ body.scrollTop+=group.getBoundingClientRect().top-body.getBoundingClientRect().top-above
+}
 function runHeading(d,ss){
  const title=band(d,ss.length+' 站')
  if(d!==slice)return title
@@ -87,11 +177,14 @@ function alignRuns(){
 function chooseSlice(d,run=null){
  slice=d
  activeRun=run
+ lineFocus=null
+ revealFor('l')
  level=1
  render();heightSet(heightAt(level));fitCurrent()
 }
 
 const extraNames={
+ '浦东1号2号航站楼':['浦东机场T1','浦东机场T2','浦东国际机场T1','浦东国际机场T2'],
  '上海火车站':['上海站'],
  '虹桥火车站':['虹桥高铁站','上海虹桥站','上海虹桥火车站'],
  '虹桥1号航站楼':['虹桥T1','虹桥机场T1'],
@@ -107,7 +200,7 @@ const lineNames=L.map((l,i)=>{
  if(i===20)names.push('机场线')
  return names
 })
-const districtWords=d=>d===16?['昆山','昆山市','江苏昆山']:d===10?['浦东新区','浦东','浦东区']:[area(d),area(d).slice(0,-1)]
+const districtWords=d=>d===16?['昆山','昆山市','江苏昆山','江苏昆山市']:d===10?['浦东新区','浦东','浦东区']:[area(d),area(d).slice(0,-1)]
 function normalizeQuery(text){
  return text.normalize('NFKC').toUpperCase().replace(/\s+/g,'').replace(/上海地铁|地铁/g,'')
   .replace(/(十[一二三四五六七八九]?|[一二两三四五六七八九])号?线/g,(_,v)=>{
@@ -133,7 +226,8 @@ function searchList(){
   results.innerHTML=(saved.length?'<h3>常用站</h3>'+links(saved.map(whichStation).filter(i=>i>=0)):'')+(recent.some(n=>!saved.includes(n))?'<h3>最近看过</h3>'+savedRows(recent.filter(n=>!saved.includes(n)).slice(0,3)):'')+'<h3>常查车站</h3>'+savedRows(['人民广场','徐家汇','虹桥火车站','上海火车站','陆家嘴','浦东1号2号航站楼'])
   return
  }
- const [line,word]=splitLine(s)
+ const kunshan=districtWords(16).includes(s)
+ const [line,word]=kunshan?[11,s]:splitLine(s)
  let matches=[],prefix=''
  if(line){
   const l=L[line-1]
@@ -150,9 +244,9 @@ function searchList(){
   }
  }
  if(word)for(const [k,arr] of [['s',S],['l',L],['d',A],['t',T]]){
-  if(line&&k!=='s')continue
+  if(line&&k!=='s'&&!(kunshan&&k==='t'))continue
   arr.forEach((v,j)=>{
-   if(line&&!pos(j,line))return
+   if(line&&k==='s'&&!pos(j,line))return
    const i=k==='l'?j+1:j,n=v.n
    let names=[n]
    if(k==='s')names=stationWords[i]

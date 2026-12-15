@@ -261,6 +261,115 @@ print('nearest tracks',p.evaluate("""()=>{
  return [samples,changed]
 }"""))
 p.close()
+p=start(True)
+p.set_default_timeout(6000)
+for a in ['昆山','昆山市','江苏昆山','江苏昆山市']:
+ query(a)
+ check_top(16)
+ p.evaluate('()=>home()');ready(p)
+for text in ['浦东机场T1','浦东机场 ｔ２','浦东国际机场T2站']:
+ query(text)
+ assert p.evaluate("mode==='s'&&S[sel].n==='浦东1号2号航站楼'")
+ p.evaluate('()=>home()');ready(p)
+tap('#search')
+p.locator('#q').fill('昆山')
+assert p.evaluate("results.querySelector('.row').dataset.section==='16'&&results.querySelectorAll('.row').length===2")
+tap('#results [data-go^="t:"]')
+assert p.evaluate("mode==='t'&&T[sel].n==='小昆山镇'")
+p.evaluate('()=>home()');ready(p)
+tap('[data-page=options]')
+for k in ['town','names','ring']:tap('[data-setting='+k+']')
+tap('[data-back]')
+query('江湾镇')
+assert p.evaluate("layers.names&&!layers.town&&layers.ring")
+tap('#body [data-go="l:3"]')
+assert p.evaluate("lineFocus.station===whichStation('江湾镇')&&body.querySelector('.current-stop').innerText.includes('江湾镇')")
+tap('.local-stop .whole')
+assert p.evaluate("!lineFocus&&slice===-1&&body.scrollTop===0&&!layers.names")
+p.evaluate('appBack()');ready(p)
+assert p.evaluate("mode==='s'&&layers.names")
+p.evaluate('appBack()');ready(p)
+assert p.evaluate("page==='home'&&!layers.names&&!layers.town&&layers.ring")
+query('陆家嘴街道')
+tap('#body [data-go="l:2"]')
+assert p.evaluate("layers.names&&layers.town&&lineFocus.ids.length===2&&body.querySelectorAll('.station').length===2")
+tap('.local-head .whole')
+assert p.evaluate("!lineFocus&&!layers.names&&!layers.town&&layers.ring")
+p.evaluate('()=>home()');ready(p)
+p.reload();ready(p)
+assert p.evaluate("!layers.names&&!layers.town&&layers.ring&&layers.rail&&layers.district")
+tap('[data-page=options]')
+tap('[data-setting=rail]')
+p.reload();ready(p)
+assert p.evaluate("!layers.rail&&layers.district")
+tap('[data-page=options]')
+tap('[data-setting=district]')
+p.reload();ready(p)
+assert p.evaluate("layers.rail&&!layers.district")
+tap('[data-page=options]');tap('#restore')
+p.reload();ready(p)
+assert p.evaluate("layers.names&&layers.town&&!layers.ring&&layers.rail&&layers.district")
+print('Kunshan, airports, local buttons and layer storage OK',flush=True)
+for w,h,font in [(320,568,True),(752,336,True),(393,850,False)]:
+ p.set_viewport_size(dict(width=w,height=h))
+ p.evaluate("large=>{big=large;home();select('s',whichStation('徐家汇'))}",font)
+ p.wait_for_timeout(410);ready(p)
+ result=p.evaluate("""()=>{
+ let stationCount=0,townCount=0,missing=[],overflow=[],covered=[]
+ const check=(line,expected,from,j)=>{
+  let btn=body.querySelector('[data-go="l:'+line+'"]')
+  if(!btn||!btn.hasAttribute('data-local'))throw Error('missing '+from+' '+j)
+  btn.click()
+  if(mode!=='l'||sel!==line||slice!==-1||!lineFocus||lineFocus.ids.length!==expected.length||expected.some(k=>!lineFocus.ids.includes(k)))throw Error('wrong context '+from+j)
+  const box=target()
+  if(expected.some(k=>!hitbox(...pos(k,line).p,box)))throw Error('out of bounds')
+  if(from==='s'){
+   let h=body.querySelector('.local-stop .current-stop')
+   if(!h||h.dataset.go!=='s:'+j||lineFocus.station!==j)throw Error('wrong station '+j)
+   const r=h.getBoundingClientRect(),b=body.getBoundingClientRect()
+   if(r.top<b.top-2||r.bottom>b.bottom+2)missing.push([S[j].n,line,Math.round(r.bottom-b.bottom)])
+   for(const route of L[line-1].routes){
+    let n=route.indexOf(j)
+    if(n>=0)for(const v of [-1,1]){
+     let k=route[line===4?(n+v+route.length)%route.length:n+v]
+     if(k!=null&&!hitbox(...pos(k,line).p,box))throw Error('missing neighbor')
+    }
+   }
+  }else{
+   const all=[...body.querySelectorAll('.station')].map(b=>+b.dataset.go.slice(2))
+   if(lineFocus.town!==j||all.length!==expected.length||expected.some(k=>!all.includes(k)))throw Error('wrong town')
+  }
+  if(body.scrollWidth>body.clientWidth+2)overflow.push([from,j,line])
+  for(let id of expected){
+   const [x,y]=screen(pos(id,line).p),r=C.getBoundingClientRect()
+   if([...document.querySelectorAll('#bar,.controls,.views')].some(n=>{
+    const rect=n.getBoundingClientRect()
+    return hitbox(x+r.left,y+r.top,[rect.left-3,rect.top-3,rect.right+3,rect.bottom+3])
+   }))covered.push([from,j,line,stopName(id)])
+  }
+  if(!body.querySelector('.whole'))throw Error('full line action missing')
+  appBack()
+  if(mode!==from||sel!==j||lineFocus)throw Error('wrong back')
+ }
+ for(const [j,s]of S.entries()){
+  select('s',j)
+  for(const p of s.pos){check(p.l,[j],'s',j);stationCount++}
+ }
+ for(const [j,t]of T.entries()){
+  select('t',j)
+  for(const line of lineIds(addr(t.d,t.n),t.d,t.n)){
+   const ids=L[line-1].ids.filter(k=>pos(k,line).d===t.d&&pos(k,line).t===t.n)
+   check(line,ids,'t',j);townCount++
+  }
+ }
+ home()
+ return {stationCount,townCount,missing:missing.slice(0,5),overflow:overflow.slice(0,5),badRows:missing.length,covered:covered.slice(0,6),badMarkers:covered.length}
+}""")
+ print('local station and town links',w,result,flush=True)
+ assert result['stationCount']==532 and result['townCount']==289
+ assert not result['badRows'] and not result['overflow'] and not result['badMarkers']
+ ready(p)
+p.close()
 for worker in (True,False):
  p=start(False,worker)
  p.set_default_timeout(4500)

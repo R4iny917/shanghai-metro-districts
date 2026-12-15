@@ -105,7 +105,7 @@ function appBack(){
            "'#3e5e73',active?2.5:Z>18?1.65:1.25,active?[]:[5,3]")
     change('painter.onmessage=({data:m})=>{', 'painter.onmessage=({data:m})=>{\n   if(m.job.overview){storeOverview(m);return}')
     change('painter.terminate();painter=null;', "if(flight)endMotion(false);worldKey='';painter.terminate();painter=null;")
-    change('Object.assign(layers,state[3])','Object.assign(layers,{bare:false,section:-1,run:null},state[3])')
+    change('Object.assign(layers,state[3])','Object.assign(layers,{bare:false,section:-1,run:null,linked:null},state[3])')
     change('if(poster&&W===1260){','if(layers.bare){markers=[];labels=[];return}if(poster&&W===1260){')
     change('function setTiles(image){','function setTiles(image,dest=front){')
     start, stop = html.index('function setTiles('),html.index('function present(')
@@ -139,18 +139,29 @@ function appBack(){
     edit('function hit(', 'const main=', '')
     edit('function searchList()', 'function refreshPanel()', (src / 'navigation.js').read_text(encoding='utf8') + '\n')
     change('if(item)select(item.k,item.i)', 'openHit(item)')
-    change('function select(k,i){', 'function select(k,i,section=-1){')
-    change("page='detail';level=1;mode=k;sel=i;slice=-1", "page='detail';level=1;mode=k;sel=i;slice=section;activeRun=null")
-    change('slice=-1;view=v', 'slice=-1;activeRun=null;view=v')
-    change('level,slice,X,Y,Z,autoView,scroll:', 'level,slice,activeRun,X,Y,Z,autoView,scroll:')
-    change("d.go.split(':');select(k,+i)", "d.go.split(':');select(k,+i,d.section==null?-1:+d.section)")
-    change("const row=(k,i,hint='')=>{", "const row=(k,i,hint='',section=-1)=>{")
-    change('class="row" ${act(k,i)}', '''class="row" ${act(k,i)}${section<0?'':' data-section="'+section+'"'}''')
-    change("row('l',i,'本区段 '+ss.length+' 站')", "row('l',i,'本区段 '+ss.length+' 站',t?-1:d)")
+    change('function select(k,i){', 'function select(k,i,section=-1,linked=null){')
+    edit("page='detail';level=1;mode=k;sel=i;slice=-1", '  let n=S[i].n', """page='detail';level=1;mode=k;sel=i;slice=section;activeRun=null;lineFocus=linked
+ revealFor(k)
+ if(k==='s'){
+""")
+    change('slice=-1;view=v', "slice=-1;activeRun=null;lineFocus=null;view=v;revealFor('')")
+    change('level,slice,X,Y,Z,autoView,scroll:', 'level,slice,activeRun,lineFocus,revealed,X,Y,Z,autoView,scroll:')
+    change("k==='big'?big:layers[k]", "k==='big'?big:preferred[k]")
+    change('Object.assign(layers,{rail:true,district:true,town:true,names:true,ring:false})','saveLayers(defaultLayers)')
+    edit('  layers[k]=e.target.checked', 'document.onkeydown', '  setLayer(k,e.target.checked)\n }\n}\n')
+    change("d.go.split(':');select(k,+i)", "d.go.split(':');select(k,+i,d.section==null?-1:+d.section,'local'in d?localLine(+i):null)")
+    change("const row=(k,i,hint='')=>{", "const row=(k,i,hint='',section=-1,local=false)=>{")
+    change('class="row" ${act(k,i)}', '''class="row" ${act(k,i)}${local?' data-local':section<0?'':' data-section="'+section+'"'}''')
+    change("row('l',i,'本区段 '+ss.length+' 站')", "row('l',i,(t?'本街镇 ':'本区段 ')+ss.length+' 站',t?-1:d,!!t)")
+    change("row('l',p.l,area(p.d)+' · '+p.t)", "row('l',p.l,area(p.d)+' · '+p.t,-1,true)")
     change('const t=title(k,i)', "const twin=k==='s'&&stopName(i)!==S[i].n,t=twin?stopName(i):title(k,i)")
     change("const mark=k==='s'?nums(", "const mark=twin?lineTag(i):k==='s'?nums(")
     change(">${stopName(j)}</button>", ">${stationLabel(j)}</button>")
     change('class="grow">${stopName(j)}</span>', 'class="grow">${stationLabel(j)}</span>')
+    station_row = html.split('   for(let j of ss)h+=', 1)[1].splitlines()[0]
+    change('   for(let j of ss)h+=' + station_row, '   for(let j of ss)h+=lineStop(j)')
+    change('function lineDetail(){', 'function lineStop(j){const l=L[sel-1];return ' + station_row +
+           '}\nfunction lineDetail(){\n if(lineFocus&&lineFocus.town>=0)return townLine()')
     change("h+=band(d,ss.length+' 站')", 'h+=runHeading(d,ss)')
     change('if(sel===11)routes[1]', '''if(sel===4&&slice===pos(routes[0][0],sel).d){
   const start=routes[0].findIndex(j=>pos(j,sel).d!==slice)
@@ -158,6 +169,7 @@ function appBack(){
  }
  if(sel===11)routes[1]''')
     change('下一站回到宜山路。', "下一站回到'+stopName(routes[0][0])+'。")
+    change('if(slice<0)return l.box', 'if(lineFocus)return localBounds()\n  if(slice<0)return l.box')
     change('let [x,y,u,v]=bounds(l.ids.map', '''if(activeRun&&activeRun.ids.length===1){
    const [x,y]=pos(activeRun.ids[0],sel).p
    return [x-1.48,y-1.4,x+1.48,y+1.4]
@@ -165,36 +177,53 @@ function appBack(){
   let [x,y,u,v]=bounds((activeRun?activeRun.ids:l.ids).map''')
     edit('  let adj=unique(', ' for(let d of ds){', '  h+=adjacentStops(neighbors(p),p)\n }\n')
     change('</p>${nums(s.pos.map(p=>p.l))}</div>', '</p>${stationLines(s)}</div>')
-    change("l:'沿线各站'", "l:mode==='l'&&slice>=0?L[sel-1].n:'沿线各站'")
-    change('return [mode,sel,big,', 'return [mode,sel,slice,activeRun&&activeRun.ids,big,')
-    change('hover,{...layers,big}', 'hover,{...layers,big,section:slice,run:activeRun}')
-    change('layers.big=big', 'layers.big=big;layers.section=slice;layers.run=activeRun')
+    change("l:'沿线各站'", "l:mode==='l'&&(slice>=0||lineFocus)?L[sel-1].n:'沿线各站'")
+    change('return [mode,sel,big,', 'return [mode,sel,slice,activeRun&&activeRun.ids,lineFocus&&lineFocus.station,lineFocus&&lineFocus.town,big,')
+    change('hover,{...layers,big}', 'hover,{...layers,big,section:slice,run:activeRun,linked:lineFocus}')
+    change('layers.big=big', 'layers.big=big;layers.section=slice;layers.run=activeRun;layers.linked=lineFocus')
+    change(' let activeLines=hl?', ''' const linked=hl&&layers.linked
+ const town=linked?linked.town:-1
+ if(linked)hs=linked.station
+ if(town>=0)hd=T[town].d
+ let activeLines=hl?''')
+    change('if(active)ps=s.pos','if(active&&!hl)ps=s.pos')
     change(' let areas=layers.district', ''' const section=hl&&layers.section>=0&&layers.section<16?layers.section:-1
  if(section>=0)focus=[section]
- const inSection=i=>section<0||(layers.run?layers.run.ids.includes(i):pos(i,hl).d===section)
+ if(town>=0)focus=[hd]
+ const inSection=i=>town>=0?linked.ids.includes(i):section<0||(layers.run?layers.run.ids.includes(i):pos(i,hl).d===section)
  let areas=layers.district''')
+    change("Z>=39||mode==='t'", "Z>=39||mode==='t'||town>=0")
+    change("if(mode==='t'&&sel===j)fill", "if(town===j||mode==='t'&&sel===j)fill")
+    change("if(mode==='t'&&areas)stroke(T[sel].path", "if((town>=0||mode==='t')&&areas)stroke(T[town>=0?town:sel].path")
     change("stroke(L[i-1].path,'white',lw+3.5);stroke(L[i-1].path,L[i-1].color,lw+1.6)", '''
    const l=L[i-1]
    let track=l.path
+   if(town>=0){
+    stroke(l.path,mix(l.color,.43),lw)
+    ctx.save();ctx.clip(T[town].path,'evenodd')
+   }
    if(section>=0&&l.parts[section]){
     stroke(l.path,mix(l.color,.43),lw)
     track=layers.run?path(layers.run.parts.map(j=>l.pt[section][j])):l.parts[section]
    }
    stroke(track,'white',lw+3.5);stroke(track,l.color,lw+1.6)
+   if(town>=0)ctx.restore()
   ''')
     change('  for(let [a,b]of screens){', '''  if(!inSection(i))ctx.globalAlpha=.48
   for(let [a,b]of screens){''')
     change('  mset.push({i,x,y,r,active', '''  ctx.globalAlpha=1
   mset.push({i,x,y,r,active''')
     change("active?'white':'#20394d','s'", "active?'white':inSection(i)?'#20394d':'#657788','s'")
-    change(' mset.sort((a,b)=>b.rank-a.rank)', ''' if(hl&&layers.section>=0)for(const o of mset){
+    change(' mset.sort((a,b)=>b.rank-a.rank)', ''' if(town>=0)for(const o of mset)if(inSection(o.i))o.rank+=1000
+ if(hl&&layers.section>=0)for(const o of mset){
   const platform=pos(o.i,hl)
   if(platform&&platform.d===layers.section&&inSection(o.i))o.rank+=1000
  }
  mset.sort((a,b)=>b.rank-a.rank)''')
-    change("body.scrollTop=0\n $$('.segments button')", "body.scrollTop=0\n if(detail&&mode==='l'&&slice>=0)alignRuns()\n $$('.segments button')")
+    change("body.scrollTop=0\n $$('.segments button')", "body.scrollTop=0\n if(detail&&mode==='l'&&slice>=0)alignRuns()\n if(detail&&lineFocus&&lineFocus.station>=0)alignStation()\n $$('.segments button')")
     edit(' else if(d.slice!=null){', " else if(b.id==='clear')", ' else if(d.slice!=null)chooseSlice(+d.slice)\n')
-    change('输入站名的一部分即可。', '可输入站名、旧站名、“上海站”“虹桥T1”“三号线”或“3号线虹口”。同名车站请按彩色线路标识选择。')
+    change('输入站名的一部分即可。', '可输入站名、旧站名、“浦东机场T2”“虹桥T1”“三号线”或“3号线虹口”。搜“昆山”可查看 11 号线昆山段或选择松江区的小昆山镇。同名车站请按彩色线路标识选择。')
+    change('<h3>看大图</h3>', '<p>在车站详情点线路，地图显示这一站和前后几站。在街镇详情点线路，列表只显示该街镇内的车站。点“全线”可恢复整条线路。</p><h3>看大图</h3><p>图层设置保存在本机。查站和查看街镇时会临时显示所需图层，返回后恢复原来的选择。</p>')
     change('再点彩色区名看这一段。', '再点彩色区名，或在区内点线路，地图和车站列表会一起定位。点“另一段”或“看支线”切换位置，点“全线”看整条线路。相邻站跨区时会标出所到的区。点地图上重叠的线路时，可以选择要看的线路。')
     if any(k in html for k in ('checkUpdate','fetch(','/version','Wi-Fi','history.pushState','<a href=','icon.png')):
         raise ValueError('仍有网页依赖，请检查离线版')

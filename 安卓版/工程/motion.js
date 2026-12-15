@@ -210,8 +210,12 @@ function moveMap(x,y,z,smooth=true){
 function fitCurrent(smooth=true){
  const [x,y,u,v]=target()
  const top=wide()?18:$('#bar').getBoundingClientRect().bottom+16
- const bottom=wide()?94:Math.max(0,lift)+96
- const avail=Math.max(100,H-bottom-top),pad=W<600?(!mode&&view==='center'?13:18):38
+ let bottom=wide()?94:Math.max(0,lift)+96
+ if(lineFocus){
+  const controls=Math.min($('.controls').getBoundingClientRect().top,$('.views').getBoundingClientRect().top)
+  bottom=Math.max(bottom,C.getBoundingClientRect().bottom-controls+12)
+ }
+ const avail=Math.max(lineFocus?60:100,H-bottom-top),pad=W<600?(!mode&&view==='center'?13:18):38
  const z=Math.max(.7,Math.min(205,(W-pad*2)/(u-x||1),avail/(v-y||1)))
  autoView=true;views(mode?'':view)
  moveMap((x+u)/2,(y+v)/2+(bottom-top)/(2*z),z,smooth)
@@ -236,7 +240,8 @@ function back(){
  if(searching)hideFind()
  const prev=stack.pop()
  if(!prev){home();return}
- ;({mode,sel,view,page,level,slice,activeRun,autoView}=prev)
+ ;({mode,sel,view,page,level,slice,activeRun,lineFocus,revealed,autoView}=prev)
+ applyLayers()
  resize(true,prev);render();body.scrollTop=prev.scroll
  views(autoView&&!mode?view:'')
 }
