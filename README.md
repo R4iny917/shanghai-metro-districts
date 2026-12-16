@@ -1,66 +1,114 @@
-# 上海轨交地图
+<p align="center">
+  <img src="手机版/程序/网页/icon.png" width="76" height="76" alt="">
+</p>
 
-把上海轨交线路、车站和行政区划放在同一张离线地图上。可以按线路查看沿途各区，也可以从区、街镇或车站进入详情。
+<h1 align="center">上海轨交地图</h1>
 
-本仓库包含安卓离线版、桌面版和手机网页版。安卓 v1.7 在车站和街镇详情中加入线路联动。比如从江湾镇站点进 3 号线，地图和列表会突出江湾镇站，可点「全线」查看整条线路。从陆家嘴街道点进 2 号线，列表只显示该街道的两站。图层选择保存在本机，查询期间临时显示的图层会在返回时恢复。
+<p align="center">
+  在同一张图上看上海轨交和行政区划。
+</p>
 
-安卓支持从区名进入线路，地图和站点列表一起定位。比如在虹口区点 3 号线，列表从东宝兴路开始。搜索「十五号线闵行」后可以点「另一段」在吴中路和虹梅南路一带切换。搜索支持「上海站」「虹桥 T1」「浦东机场 T2」等常用叫法，同名站用彩色线路标识区分。搜「昆山」可选择 11 号线昆山段或松江区的小昆山镇。
+<p align="center">
+  <strong>21</strong> 条线 · <strong>418</strong> 站 · <strong>16</strong> 区 · <strong>219</strong> 个街镇
+</p>
 
-## 目录
+<p align="center">
+  <a href="#试着查一查">示例</a> · <a href="#本地构建">快速开始</a> · <a href="#开发与测试">开发测试</a> · <a href="#数据与来源">数据来源</a>
+</p>
 
-| 路径 | 用途 |
-| --- | --- |
-| `制作/atlas.json` | 可直接使用的地图数据 |
-| `制作/renderer.js`、`制作/app.js`、`制作/page.html` | 地图渲染、交互和桌面页面 |
-| `手机版/程序/` | 手机网页模板、样式、交互、构建脚本和测试 |
-| `安卓版/工程/` | Android WebView 容器、离线适配、资源和签名构建 |
-| `制作/mobile/test-apk/` | 对 APK 内嵌页面进行自动化检查 |
+<p align="center">
+  <a href="docs/images/overview.png"><img src="docs/images/overview.png" width="32%" alt="上海市中心线网，彩色线路叠在不同底色的行政区上"></a>
+  <a href="docs/images/hongkou.png"><img src="docs/images/hongkou.png" width="32%" alt="3 号线虹口区段，从东宝兴路到江湾镇共五站"></a>
+  <a href="docs/images/jinghong.png"><img src="docs/images/jinghong.png" width="32%" alt="景洪路站的两个站台分别落在徐汇区和闵行区"></a>
+</p>
+
+<p align="center"><sub>安卓 v1.7 · 市中心 / 虹口段 / 景洪路 · 点图放大</sub></p>
+
+## 试着查一查
+
+**3 号线往北，哪一站进入宝山？**
+
+在安卓版搜索 `三号线虹口`，地图和列表会一起定位到虹口区的 5 站。沿黄色线路从东宝兴路往北看，最后一站是**江湾镇**。再往北一站，**殷高西路**已经在宝山区高境镇。点「全线」就能接着看。
+
+| 还想知道 | 在安卓版这样查 | 地图上的答案 |
+| --- | --- | --- |
+| 同一个换乘站能跨两个区吗？ | 搜 `景洪路`，展开车站详情 | 15 号线站台在徐汇区华泾镇，市域机场线站台在闵行区梅陇镇。 |
+| 2 号线在陆家嘴街道有几站？ | 搜 `陆家嘴街道`，点「2 号线」 | 列表只保留陆家嘴和浦东南路两站。 |
+| 一条线会两次进入同一个区吗？ | 搜 `十五号线闵行`，点「另一段」 | 在吴中路和虹梅南路一带的两段线路之间切换。 |
+| 地图上这个位置离哪站近？ | 按住地图约半秒 | 蓝点标出所选位置，下方列出区、街镇、图内最近站和直线距离。 |
+
+常去的站可以收藏到「常用站」。在「设置」里打开「特大字」，或只保留想看的图层。查询时临时显示的图层会在返回后恢复。
 
 ## 本地构建
 
-在 Windows 下从仓库根目录执行。以下命令使用 Bash 和 Python 3，使用 UTF-8 读取中文源文件。构建网页只需要 Python 标准库。
+在 Windows 的 Git Bash 中进入仓库根目录，准备好 Python 3。仓库已包含[地图数据](制作/atlas.json)，日常使用无需重新下载底图。
 
-### 手机网页版
+### 手机网页
+
+最快的体验方式，只用 Python 标准库。
 
 ```bash
-export PYTHONUTF8=1
-python 手机版/程序/build.py
+python -X utf8 手机版/程序/build.py
 ```
 
-打开生成的 `手机版/程序/网页/index.html` 即可查看。局域网分发服务、网络标识、扫码页和安装包留在部署机器上。
+用浏览器打开生成的 `手机版/程序/网页/index.html`。也可以把整个 `网页/` 目录交给静态文件服务。网页与安卓应用各自保存收藏。局域网更新提示依赖额外的 `/version` 服务，直接打开文件时跳过检查。
 
 ### 安卓离线版
 
-先构建手机网页。准备 JDK 21、Android SDK 平台 36.1 和 Build Tools 36.0.0，并设置 `ANDROID_HOME` 或 `ANDROID_SDK_ROOT`。在新检出的仓库中运行下方命令可生成 v1.7。
+适用于 Android 8.0 及以上，使用系统 WebView。地图与搜索数据随 APK 提供，首次启动即可离线使用，无需联网或定位权限。上面的查图示例以这个版本为准。
+
+<details>
+<summary><strong>构建 v1.7 APK</strong> · JDK 21 与 Android SDK</summary>
+
+安装 Android SDK Platform 36.1 和 Build Tools 36.0.0，设置 `ANDROID_HOME` 或 `ANDROID_SDK_ROOT`，确保能在终端执行 `java`、`javac` 和 `keytool`。
 
 ```bash
+python -X utf8 手机版/程序/build.py
 python -X utf8 安卓版/工程/build.py 1.7 17
 ```
 
-输出位于 `安卓版/`。后续发版需提高版本号和版本代码。首次在新环境打包时，脚本可生成本机专用签名。覆盖更新需要使用原签名，请先恢复安全备份。签名文件、密码和签名校验值不要提交到仓库。
+输出为 `安卓版/上海轨交地图-1.7.apk`。两个参数分别是版本名和版本代码。发布新版时递增版本代码，同步更新[页面测试](制作/mobile/test-apk/qa_apk.py)中的版本名。
 
-### 桌面版和测试
+**覆盖安装前请核对签名。** 首次在全新环境打包时，脚本会生成本机签名。要更新已安装的版本，需事先恢复原签名备份。仓库不分发安装包、密钥、密码或签名校验文件。
 
-在独立 Python 环境中安装 Playwright 和 Pillow，测试使用已安装的 Microsoft Edge。桌面脚本会生成根目录下的单文件地图和本地测试截图。
+</details>
+
+### 桌面单文件版
+
+适合用大屏对照全市线网和区界。生成脚本会启动已安装的 Microsoft Edge，使用 Python Playwright 检查页面。
 
 ```bash
-export PYTHONUTF8=1
-python -m pip install playwright pillow
-(cd 制作 && python test.py && python verify.py)
-(cd 手机版/程序 && python check.py)
-(cd 制作/mobile/test-apk && python qa_apk.py && python qa_navigation.py && python qa_location.py && python qa_motion.py && python qa_glide.py)
+python -m pip install playwright
+(cd 制作 && python -X utf8 test.py)
 ```
 
-手机网页测试和 APK 测试分别需要完成上面的对应构建。打包新版本后同步更新 `qa_apk.py` 中的版本号。浏览器测试覆盖页面交互，安装、离线启动和升级保留收藏仍需在安卓设备或模拟器上验证。可选运行 `(cd 制作 && python poster.py)` 导出全景图。
+之后直接打开仓库根目录的 `上海轨交地图.html`。可选的 [poster.py](制作/poster.py) 用于导出全景图，另需安装 Pillow。
+
+## 开发与测试
+
+先从[开发指引](AGENTS.md)按任务找到对应代码。检查工具在临时目录生成页面和测试截图，不会覆盖已部署的网页、签名或安装包。
+
+```bash
+python tools/check.py
+python tools/check.py navigation
+python tools/check.py all
+```
+
+第一条只用标准库，检查地图索引、手机网页生成和安卓离线页面组装。后两条分别运行导航专项和完整浏览器回归，需要 Playwright 和 Microsoft Edge。
+
+| 修改范围 | 先读 | 检查命令的参数 |
+| --- | --- | --- |
+| 数据、标注、渲染和桌面交互 | [共享地图](制作/AGENTS.md) | `desktop` 或 `all` |
+| 触控、面板和字号 | [手机网页](手机版/程序/AGENTS.md) | `mobile` |
+| 线路联动、长按、平移和惯性 | [安卓离线版](安卓版/工程/AGENTS.md) | `android` 或 `navigation`、`location`、`motion`、`glide` |
+| 核对已打包的离线页面 | [测试说明](制作/mobile/test-apk/AGENTS.md) | `android --apk 安卓版/上海轨交地图-1.7.apk` |
+
+默认用当前源码生成页面。提供 `--apk` 后还会逐字节比对包内页面。安装、断网冷启动、覆盖升级和系统返回键需在安卓设备或模拟器上另测。
 
 ## 数据与来源
 
-线网数据日期为 2026 年 12 月 13 日，包含 21 条线路、418 个去重站点、16 个区和 219 个街镇。站台所在区划及直线距离为估算值，乘车信息以运营方公告为准。
+线网快照日期为 **2026 年 12 月 13 日**。站点按换乘站去重，区和街镇归属按各线站台位置估算。经过某区的线路可能在该区没有车站。图上距离为直线估算，实际运营信息请以运营方公告为准。
 
-站名参考上海地铁、高德地铁图。轨道、区划和水系使用 [© OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright) 的数据，遵循 [ODbL](https://opendatacommons.org/licenses/odbl/1-0/)，数据来源包括 [Geofabrik](https://download.geofabrik.de/) 和 [OpenFreeMap](https://openfreemap.org/)。数据许可与源码许可应分开看待。
-
-常规开发直接使用仓库中的 `atlas.json`。`制作/` 下保留了提取、整理和投影脚本。重新生产地图数据还需另行准备原始地理数据、瓦片、线路资料、补充道路数据及 D3 7.9.0 等依赖。原始下载、第三方库和中间文件未纳入仓库。
-
-## 版本管理
-
-`.gitignore` 默认忽略新文件。增加源码时先检查内容，再按现有格式登记目录和文件。提交前用 `git diff --cached --stat` 和 `git diff --cached` 检查实际变更，并核对提交身份使用 GitHub 隐私邮箱。不要强制加入本机设置、日志、安装包、二维码或签名材料。
+- 站名参考上海地铁和高德地铁图。
+- 轨道、区划和水系使用 [© OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright) 的数据，遵循 [ODbL](https://opendatacommons.org/licenses/odbl/1-0/)。数据来源包括 [Geofabrik](https://download.geofabrik.de/) 和 [OpenFreeMap](https://openfreemap.org/)。数据许可与源码许可分别适用。
+- [数据处理脚本](制作/)保留了提取、整理和投影流程。重新生成地图还需另备原始地理数据、瓦片、线路资料、补充道路数据和 D3 7.9.0 等依赖。原始下载、第三方库和中间文件未入库。

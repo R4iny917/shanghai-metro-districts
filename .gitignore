@@ -15,6 +15,17 @@
 !/.gitattributes
 !/README.md
 !/AGENTS.md
+!/制作/AGENTS.md
+!/手机版/程序/AGENTS.md
+!/安卓版/工程/AGENTS.md
+!/制作/mobile/test-apk/AGENTS.md
+!/tools/
+!/tools/check.py
+!/docs/
+!/docs/images/
+!/docs/images/overview.png
+!/docs/images/hongkou.png
+!/docs/images/jinghong.png
 !/制作/atlas.json
 !/制作/official
 !/制作/app.js

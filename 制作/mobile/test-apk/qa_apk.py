@@ -1,3 +1,4 @@
+import argparse
 from pathlib import Path
 import sys, zipfile, json
 from playwright.sync_api import sync_playwright
@@ -5,10 +6,17 @@ src = Path('../../../安卓版/工程').resolve()
 sys.path.insert(0,str(src))
 from build import offline
 version='1.7'
-apk=src.parent/f'上海轨交地图-{version}.apk'
-with zipfile.ZipFile(apk) as archive:
-    data=archive.read('assets/index.html')
-assert data==offline(version)
+parser=argparse.ArgumentParser()
+mode=parser.add_mutually_exclusive_group()
+mode.add_argument('--source',action='store_true',help='仅用源码生成的页面测试')
+mode.add_argument('--apk',type=Path,help='核对指定安装包的内嵌页面')
+args=parser.parse_args()
+data=offline(version)
+if not args.source:
+    apk=args.apk or src.parent/f'上海轨交地图-{version}.apk'
+    with zipfile.ZipFile(apk) as archive:
+        if archive.read('assets/index.html')!=data:
+            raise ValueError(f'APK 中的离线页面与 v{version} 源码不一致')
 
 pw=sync_playwright().start()
 b=pw.chromium.launch(channel='msedge',headless=True)
