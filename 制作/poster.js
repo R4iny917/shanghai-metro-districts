@@ -27,7 +27,10 @@
  const city=[-60,-73,64,61],center=[-15.6,-11,16,11]
  function drawMap(x,y,w,h,extent,km,title){
   W=w;H=h;ratio=scale;C.width=w*scale;C.height=h*scale
-  fit(extent,false)
+  const [left,top,right,bottom]=extent
+  X=(left+right)/2;Y=(top+bottom)/2
+  Z=Math.min((w-56)/(right-left),(h-44)/(bottom-top))
+  draw()
   g.drawImage(C,x,y,w,h)
   rect(x+15,y+15,158,42,'#fffffff5',7);word(title,x+94,y+36,19,650,'#173652','center')
   let len=km*Z

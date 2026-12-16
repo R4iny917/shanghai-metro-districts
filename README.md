@@ -13,6 +13,10 @@
 </p>
 
 <p align="center">
+  <strong><a href="https://r4iny917.github.io/shanghai-metro-map/">打开在线地图</a> · <a href="https://github.com/R4iny917/shanghai-metro-map/releases/latest/download/shanghai-metro-map.apk">下载安卓 APK</a></strong>
+</p>
+
+<p align="center">
   <a href="#试着查一查">示例</a> · <a href="#本地构建">快速开始</a> · <a href="#开发与测试">开发测试</a> · <a href="#数据与来源">数据来源</a>
 </p>
 
@@ -28,22 +32,26 @@
 
 **3 号线往北，哪一站进入宝山？**
 
-在安卓版搜索 `三号线虹口`，地图和列表会一起定位到虹口区的 5 站。沿黄色线路从东宝兴路往北看，最后一站是**江湾镇**。再往北一站，**殷高西路**已经在宝山区高境镇。点「全线」就能接着看。
+在网页或安卓版搜索 `三号线虹口`，地图和列表会一起定位到虹口区的 5 站。沿黄色线路从东宝兴路往北看，最后一站是**江湾镇**。再往北一站，**殷高西路**已经在宝山区高境镇。点「全线」就能接着看。
 
-| 还想知道 | 在安卓版这样查 | 地图上的答案 |
+| 还想知道 | 这样查 | 地图上的答案 |
 | --- | --- | --- |
 | 同一个换乘站能跨两个区吗？ | 搜 `景洪路`，展开车站详情 | 15 号线站台在徐汇区华泾镇，市域机场线站台在闵行区梅陇镇。 |
 | 2 号线在陆家嘴街道有几站？ | 搜 `陆家嘴街道`，点「2 号线」 | 列表只保留陆家嘴和浦东南路两站。 |
 | 一条线会两次进入同一个区吗？ | 搜 `十五号线闵行`，点「另一段」 | 在吴中路和虹梅南路一带的两段线路之间切换。 |
-| 地图上这个位置离哪站近？ | 按住地图约半秒 | 蓝点标出所选位置，下方列出区、街镇、图内最近站和直线距离。 |
+| 地图上这个位置离哪站近？ | 按住地图约半秒，电脑也可右键 | 蓝点标出所选位置，下方列出区、街镇、图内最近站和直线距离。 |
 
 常去的站可以收藏到「常用站」。在「设置」里打开「特大字」，或只保留想看的图层。查询时临时显示的图层会在返回后恢复。
+
+**电脑操作**　按 `/` 搜索，方向键选择结果，回车打开，`Esc` 返回。鼠标悬停可查看站点归属，滚轮缩放。地图获得焦点后也可以用方向键平移、加减键缩放。窄屏会自动切换到触控布局。
+
+**离线使用**　GitHub Pages 首次联网打开并完成缓存后，支持 Service Worker 的浏览器可以断网重开。清除网站数据会移除离线缓存和偏好。需要长期保存时，可以下载[单文件网页](https://github.com/R4iny917/shanghai-metro-map/raw/refs/heads/main/index.html)。网页与 APK 的收藏分别保存在各自设备和浏览器中。
 
 ## 本地构建
 
 在 Windows 的 Git Bash 中进入仓库根目录，准备好 Python 3。仓库已包含[地图数据](制作/atlas.json)，日常使用无需重新下载底图。
 
-### 手机网页
+### 家庭手机网页
 
 最快的体验方式，只用 Python 标准库。
 
@@ -55,7 +63,7 @@ python -X utf8 手机版/程序/build.py
 
 ### 安卓离线版
 
-适用于 Android 8.0 及以上，使用系统 WebView。地图与搜索数据随 APK 提供，首次启动即可离线使用，无需联网或定位权限。上面的查图示例以这个版本为准。
+适用于 Android 8.0 及以上，使用系统 WebView。地图与搜索数据随 APK 提供，首次启动即可离线使用，无需联网或定位权限。电脑版、手机网页和安卓共用查询与地图交互逻辑。
 
 <details>
 <summary><strong>构建 v1.7 APK</strong> · JDK 21 与 Android SDK</summary>
@@ -63,26 +71,24 @@ python -X utf8 手机版/程序/build.py
 安装 Android SDK Platform 36.1 和 Build Tools 36.0.0，设置 `ANDROID_HOME` 或 `ANDROID_SDK_ROOT`，确保能在终端执行 `java`、`javac` 和 `keytool`。
 
 ```bash
-python -X utf8 手机版/程序/build.py
 python -X utf8 安卓版/工程/build.py 1.7 17
 ```
 
 输出为 `安卓版/上海轨交地图-1.7.apk`。两个参数分别是版本名和版本代码。发布新版时递增版本代码，同步更新[页面测试](制作/mobile/test-apk/qa_apk.py)中的版本名。
 
-**覆盖安装前请核对签名。** 首次在全新环境打包时，脚本会生成本机签名。要更新已安装的版本，需事先恢复原签名备份。仓库不分发安装包、密钥、密码或签名校验文件。
+**覆盖安装前请核对签名。** 首次在全新环境打包时，脚本会生成本机签名。要更新已安装的版本，需事先恢复原签名备份。安装包通过 Releases 分发。私钥、密码和本机签名校验文件不入库。
 
 </details>
 
 ### 桌面单文件版
 
-适合用大屏对照全市线网和区界。生成脚本会启动已安装的 Microsoft Edge，使用 Python Playwright 检查页面。
+用 Python 标准库生成自适应网页。公开站点使用同一份 HTML，不请求家庭服务。
 
 ```bash
-python -m pip install playwright
-(cd 制作 && python -X utf8 test.py)
+python -X utf8 手机版/程序/build.py --desktop
 ```
 
-之后直接打开仓库根目录的 `上海轨交地图.html`。可选的 [poster.py](制作/poster.py) 用于导出全景图，另需安装 Pillow。
+之后直接打开仓库根目录的 `上海轨交地图.html`。发布到 GitHub Pages 时将它命名为 `index.html`，并将 [sw.js](制作/sw.js) 放在同一目录。可选的 [poster.py](制作/poster.py) 用于导出全景图，需要 Edge、Playwright 和 Pillow。
 
 ## 开发与测试
 
@@ -90,11 +96,12 @@ python -m pip install playwright
 
 ```bash
 python tools/check.py
-python tools/check.py navigation
+python -m pip install playwright
+python tools/check.py web
 python tools/check.py all
 ```
 
-第一条只用标准库，检查地图索引、手机网页生成和安卓离线页面组装。后两条分别运行导航专项和完整浏览器回归，需要 Playwright 和 Microsoft Edge。
+第一条只用标准库，检查地图索引和三端页面生成。安装 Playwright 并准备好 Microsoft Edge 后，用 `web` 在网页版复测安卓交互，或用 `all` 运行三端完整回归。
 
 | 修改范围 | 先读 | 检查命令的参数 |
 | --- | --- | --- |

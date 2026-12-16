@@ -1,21 +1,22 @@
 <!doctype html><html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#ecf3f6"><meta name="mobile-web-app-capable" content="yes">
-<title>上海轨交地图</title><link rel="icon" type="image/png" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
-<style>__STYLE__</style></head><body>
+<title>上海轨交地图</title>__HEAD__<style>__STYLE__</style></head><body>
 <main>
 <section id="map"><div id="raster" aria-hidden="true"></div><canvas id="c" aria-label="上海轨交地图，可拖动，双指缩放，也可点击加减按钮"></canvas>
-<div id="loading">正在打开上海轨交地图…</div>
+<div id="loading">正在打开上海轨交地图…</div>__TIMEOUT__
 <div class="float controls"><button id="plus" aria-label="放大地图"><i data-i="plus"></i></button><button id="minus" aria-label="缩小地图"><i data-i="minus"></i></button></div>
 <div class="float views"><button data-view="city">全市</button><button data-view="center">市中心</button></div>
 <div id="scale"></div><span id="credit">© OpenStreetMap 贡献者</span>
 </section>
 <div id="bar" class="float"><button id="search"><i data-i="search"></i><span>查车站、线路、区名</span></button><button data-page="options"><i data-i="settings"></i>设置</button></div>
 <aside id="sheet"><div id="grip"><div></div></div><header id="head"></header><div id="body"></div></aside>
-</main>
-<section id="finder" hidden><form id="form"><button type="button" data-back aria-label="返回"><i data-i="back"></i></button><input id="q" type="search" placeholder="车站、线路、区名或街镇" aria-label="输入车站、线路、区名或街镇" enterkeyhint="search" autocomplete="off"><button id="submit">搜索</button></form><div id="results"></div></section>
-<div id="toast" role="status"></div><button id="fresh" hidden>地图已更新，点此刷新</button>
+__EXTRAS__</main>
+<section id="finder" hidden><form id="form"><button type="button" data-back aria-label="返回"><i data-i="back"></i></button><input id="q" type="search" placeholder="站名、线路、区名" aria-label="输入车站、线路、区名或街镇" enterkeyhint="search" autocomplete="off"><button id="submit">搜索</button></form><div id="results"></div></section>
+<div id="toast" role="status"></div>
 <script id="atlas-code">const data=__DATA__;
 __RENDER__</script>
 <script>__ENGINE__
-__APP__</script></body></html>
+
+__APP__
+</script></body></html>

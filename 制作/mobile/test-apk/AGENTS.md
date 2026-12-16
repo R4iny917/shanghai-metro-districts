@@ -12,8 +12,8 @@
 
 ## 明确在测什么
 
-- `python tools/check.py navigation` 用当前源码组装页面。`python tools/check.py android` 跑全表。`all` 还包含桌面和手机网页。
-- `python tools/check.py android --apk 安卓版/上海轨交地图-1.7.apk` 先将包内 `assets/index.html` 与 `offline(version)` 逐字节比对，再在 Edge 测试。发生差异时，先核对 APK、网页生成时间和 `qa_apk.py` 的版本值。原脚本在本目录无参数运行时仍会读取默认版本的 APK。
+- `python tools/check.py navigation` 用当前源码组装页面。`python tools/check.py android` 跑全表。`web` 让同一组测试加载独立网页版。`all` 同时覆盖桌面、家庭网页、网页版和安卓页面。
+- `python tools/check.py android --apk 安卓版/上海轨交地图-1.7.apk` 先将包内 `assets/index.html` 与 `offline(version)` 逐字节比对，再在 Edge 测试。发生差异时，先核对 APK、共享模板和 `qa_apk.py` 的版本值。原脚本在本目录无参数运行时仍会读取默认版本的 APK。
 - Playwright 在固定 WebView 来源拦截请求，用页面字节响应。它不运行 Java、检查安装签名或测量真实手机帧率。升级保留收藏、首次断网启动和系统返回键需要模拟器或真机另测。
 
 ## 维护测试

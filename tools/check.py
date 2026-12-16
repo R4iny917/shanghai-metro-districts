@@ -19,8 +19,8 @@ SUITES = ("apk", "navigation", "location", "motion", "glide")
 
 def stage(dest):
     sources = {
-        DESKTOP: ["app.js", "renderer.js", "page.html", "atlas.json", "official", "test.py", "verify.py"],
-        WEB: ["build.py", "phone.html", "phone.js", "phone.css", "网页/icon.png", "qa.py", "check.py"],
+        DESKTOP: ["app.js", "renderer.js", "browser.css", "browser.js", "sw.js", "page.html", "atlas.json", "official", "test.py", "verify.py"],
+        WEB: ["build.py", "phone.html", "phone.js", "update.js", "phone.css", "网页/icon.png", "qa.py", "check.py"],
         ANDROID: ["build.py", "navigation.js", "location.js", "motion.js", "offline.css"],
         TESTS: [f"qa_{suite}.py" for suite in SUITES],
     }
@@ -58,11 +58,11 @@ def check_data(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    choices = ("quick", "desktop", "mobile", "android", *SUITES, "all")
+    choices = ("quick", "desktop", "mobile", "web", "android", *SUITES, "all")
     parser.add_argument("scope", nargs="?", default="quick", choices=choices)
     parser.add_argument("--apk", type=Path, help="额外比对指定 APK 的 assets/index.html")
     args = parser.parse_args()
-    if args.apk and (not args.apk.is_file() or args.scope in ("quick", "mobile", "desktop")):
+    if args.apk and (not args.apk.is_file() or args.scope in ("quick", "mobile", "desktop", "web")):
         parser.error("--apk 需要有效的安装包路径，且只适用于安卓相关检查和 all")
     env = dict(os.environ, PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1", PYTHONOPTIMIZE="0")
 
@@ -76,6 +76,7 @@ def main():
         stage(dest)
         check_data(dest / DESKTOP / "atlas.json")
         run(WEB, "build.py")
+        run(WEB, "build.py", "--desktop")
         offline = runpy.run_path(str(dest / ANDROID / "build.py"))["offline"]
         page = offline("check")
         print(f"安卓离线模板组装通过，{len(page):,} 字节")
@@ -83,6 +84,10 @@ def main():
             run(DESKTOP, "verify.py")
         if args.scope in ("mobile", "all"):
             run(WEB, "check.py")
+        if args.scope in ("web", "all"):
+            print("在网页版复测安卓交互")
+            for suite in SUITES:
+                run(TESTS, f"qa_{suite}.py", "--web", str(dest / "上海轨交地图.html"))
         if args.scope in ("android", "all", *SUITES):
             flags = ("--apk", str(args.apk.resolve())) if args.apk else ("--source",)
             print("核对 APK 内嵌页面并测试" if args.apk else "使用源码生成的页面，未核对 APK")

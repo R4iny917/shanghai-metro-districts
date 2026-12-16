@@ -209,10 +209,10 @@ function moveMap(x,y,z,smooth=true){
 }
 function fitCurrent(smooth=true){
  const [x,y,u,v]=target()
- const top=wide()?18:$('#bar').getBoundingClientRect().bottom+16
+ const top=wide()?__TOP__:$('#bar').getBoundingClientRect().bottom+16
  let bottom=wide()?94:Math.max(0,lift)+96
  if(lineFocus){
-  const controls=Math.min($('.controls').getBoundingClientRect().top,$('.views').getBoundingClientRect().top)
+  const controls=Math.min($('.controls').getBoundingClientRect().top,__VIEW_TOP__)
   bottom=Math.max(bottom,C.getBoundingClientRect().bottom-controls+12)
  }
  const avail=Math.max(lineFocus?60:100,H-bottom-top),pad=W<600?(!mode&&view==='center'?13:18):38

@@ -10,9 +10,10 @@ parser=argparse.ArgumentParser()
 mode=parser.add_mutually_exclusive_group()
 mode.add_argument('--source',action='store_true',help='仅用源码生成的页面测试')
 mode.add_argument('--apk',type=Path,help='核对指定安装包的内嵌页面')
+mode.add_argument('--web',type=Path,help='用独立网页进行同一套交互检查')
 args=parser.parse_args()
-data=offline(version)
-if not args.source:
+data=args.web.read_bytes() if args.web else offline(version)
+if not args.web and not args.source:
     apk=args.apk or src.parent/f'上海轨交地图-{version}.apk'
     with zipfile.ZipFile(apk) as archive:
         if archive.read('assets/index.html')!=data:

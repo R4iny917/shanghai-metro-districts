@@ -14,23 +14,25 @@
 
 | 任务 | 先读 | 接着定位 | 最小检查 |
 | --- | --- | --- | --- |
-| 应用内搜索、同名站、区段、街镇、图层记忆 | [安卓指引](安卓版/工程/AGENTS.md) | `navigation.js`、`build.py → offline` | `navigation` |
+| 三端搜索、同名站、区段、街镇、图层记忆 | [安卓指引](安卓版/工程/AGENTS.md) | `navigation.js`、`phone.js` | `navigation` 和 `web` |
 | 地图飞行、返回、惯性、长按 | [安卓指引](安卓版/工程/AGENTS.md) | `motion.js`、`location.js` | `motion` / `glide` / `location` |
 | Android 系统返回键、权限、离线加载、签名 | [安卓指引](安卓版/工程/AGENTS.md) | `MapActivity.java`、清单、`build.py` | 对应 APK 加设备验证 |
-| 手机网页、面板、字号、触控 | [手机指引](手机版/程序/AGENTS.md) | `phone.*`、`build.py` | `mobile`，涉及复用再跑 `android` |
-| 站台归属、几何、配色、标注、桌面交互 | [地图指引](制作/AGENTS.md) | `renderer.js`、`app.js` | 桌面独有改动跑 `desktop`，共享改动跑 `all` |
+| 共用面板、字号、触控、网页构建 | [手机指引](手机版/程序/AGENTS.md) | `phone.*`、`build.py` | `mobile`，涉及共用逻辑跑 `all` |
+| 站台归属、几何、配色、标注、桌面交互 | [地图指引](制作/AGENTS.md) | `renderer.js`、`app.js`、`browser.js` | 桌面独有改动跑 `desktop`，共享改动跑 `all` |
 | 测试失败、验收新版本 | [测试指引](制作/mobile/test-apk/AGENTS.md) | `tools/check.py` 和对应 `qa_*.py` | 先复现单项，再扩大范围 |
 
 ## 修改前看清生成关系
 
 ```text
-制作/atlas.json + renderer.js + app.js
-  ├─ 制作/page.html → 制作/test.py → 上海轨交地图.html
-  └─ 手机版/程序/phone.* → 手机版/程序/build.py → 网页/index.html
-       └─ 安卓版/工程/build.py → offline(version) → assets/index.html → APK
+制作/atlas.json + renderer.js + app.js + 手机版/程序/phone.*
+  + 安卓版/工程/{navigation,motion,location}.js + offline.css
+  → 手机版/程序/build.py 的 assemble()
+     ├─ page.html + browser.js/css → 上海轨交地图.html（Pages 同时发布 sw.js）
+     ├─ 上述浏览器界面 + update.js → 手机版/程序/网页/index.html
+     └─ 安卓版/工程/build.py → offline(version) → assets/index.html → APK
 ```
 
-- 改生成器或源文件。安卓会替换部分手机网页逻辑，尤其是搜索、点击、返回和地图渲染。先确认最终生效的是哪一层。
+- 改生成器或源文件。三个版本共用搜索、命中、动画和面板。浏览器专有操作放在 `制作/browser.js`。只改网页时，用 `all --apk` 加原安装包路径核对离线页面未变。
 - 不确定改动范围时，先运行 `python tools/check.py`。表中检查名放在命令末尾，例如 `python tools/check.py motion`。工具读取当前磁盘源码，临时生成页面和截图，不覆盖现用网页、不签名、不启停服务。
 - 浏览器检查需要 Python Playwright 和 Microsoft Edge。依赖与打包命令见 [README](README.md#本地构建)。若引入新的运行时文件，同步维护 `tools/check.py` 的 `stage()`。
 - 完成时说明改了哪端、跑了什么、哪些仅在浏览器验证。没有设备证据时，不声称已验证真机、安装升级或稳定帧率。

@@ -28,6 +28,9 @@
 !/docs/images/jinghong.png
 !/制作/atlas.json
 !/制作/official
+!/制作/browser.js
+!/制作/sw.js
+!/制作/browser.css
 !/制作/app.js
 !/制作/renderer.js
 !/制作/page.html
@@ -48,6 +51,7 @@
 !/制作/mobile/test-apk/qa_location.py
 !/制作/mobile/test-apk/qa_motion.py
 !/制作/mobile/test-apk/qa_navigation.py
+!/手机版/程序/update.js
 !/手机版/程序/build.py
 !/手机版/程序/phone.html
 !/手机版/程序/phone.css
